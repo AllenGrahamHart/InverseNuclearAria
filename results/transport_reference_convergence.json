@@ -1,0 +1,33 @@
+{
+  "configurations": [
+    [
+      61,
+      32
+    ],
+    [
+      91,
+      32
+    ],
+    [
+      121,
+      16
+    ],
+    [
+      121,
+      24
+    ],
+    [
+      121,
+      32
+    ]
+  ],
+  "final_scalar_121x16_to_121x32": 0.0009235711120997613,
+  "final_scalar_121x24_to_121x32": 0.00013364855107207157,
+  "final_scalar_61x32_to_121x32": 0.007933360326096522,
+  "final_scalar_91x32_to_121x32": 0.002784331691172107,
+  "leakage_121x16_to_121x32": 0.007012825575182863,
+  "leakage_121x24_to_121x32": 0.0009800595121675572,
+  "leakage_61x32_to_121x32": 0.14676499236364465,
+  "leakage_91x32_to_121x32": 0.052710552511468736,
+  "method": "explicit first-order upwind finite volume with midpoint S_N quadrature"
+}

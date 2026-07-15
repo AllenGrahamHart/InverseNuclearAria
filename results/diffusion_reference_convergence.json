@@ -1,0 +1,12 @@
+{
+  "field_n121_to_n161": 0.0001735906184996436,
+  "field_n81_to_n161": 0.0003381383678826491,
+  "leakage_n121_to_n161": 0.0009057396003062184,
+  "leakage_n81_to_n161": 0.002847398257625333,
+  "levels": [
+    81,
+    121,
+    161
+  ],
+  "method": "second-order five-point finite differences"
+}

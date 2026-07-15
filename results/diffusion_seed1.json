@@ -1,0 +1,17 @@
+{
+  "case": "diffusion",
+  "device": "cpu",
+  "dtype": "torch.float64",
+  "field_relative_l2": 0.03273989853984201,
+  "geometry_rms": 0.029650568375399255,
+  "hostname": "local",
+  "intensity_recovered": 4.897739698605763,
+  "intensity_relative_error": 0.020452060278847384,
+  "intensity_true": 5.0,
+  "iterations": 1800,
+  "leakage_relative_l2": 0.019367911725594513,
+  "runtime_seconds": 192.1509159260022,
+  "seed": 1,
+  "sensor_relative_l2": 0.03262364382617694,
+  "torch_version": "2.13.0+cpu"
+}

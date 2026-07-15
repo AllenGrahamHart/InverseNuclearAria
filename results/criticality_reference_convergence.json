@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    [
+      25,
+      8
+    ],
+    [
+      33,
+      12
+    ],
+    [
+      41,
+      16
+    ]
+  ],
+  "k_eff_abs_25x8_to_41x16": 0.0021250662281897537,
+  "k_eff_abs_33x12_to_41x16": 0.00020224593186091155,
+  "k_eff_finest": 1.055946177783827,
+  "leakage_25x8_to_41x16": 0.045811577694316125,
+  "leakage_33x12_to_41x16": 0.010496729928849736,
+  "method": "cell-centred S_N transport sweeps, converged scattering iteration, power iteration",
+  "scalar_25x8_to_41x16": 0.006875026636291063,
+  "scalar_33x12_to_41x16": 0.0024720365232948228
+}

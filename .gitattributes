@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.pdf binary
+*.npz binary
+*.pt binary
+
+figures/** linguist-generated=true
+results/*.json linguist-generated=true
+results/*.tex linguist-generated=true

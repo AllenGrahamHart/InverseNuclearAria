@@ -1,0 +1,246 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{xcolor}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Om}{\Omega}
+\newcommand{\dOm}{\partial\Omega}
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\nhat}{\hat{\mathbf{n}}}
+\newcommand{\grad}{\nabla}
+\newcommand{\lap}{\Delta}
+\newcommand{\uw}{u_{w}}
+\DeclareMathOperator{\dive}{div}
+
+\title{\vspace{-1.5em}Joint recovery of the solution and the domain in an
+elliptic inverse problem\\[0.3em]
+\large A physics-informed neural network demonstration}
+\author{\textit{[author names]}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\begin{abstract}
+\noindent We consider inverse problems of the form $Lu+f=0$ in which not only
+the field $u$ but the \emph{domain} $\Om$ itself is unknown and must be
+estimated. We formulate this as an extended physics-informed neural network
+(PINN): the solution is represented by a neural network and the boundary
+$\dOm$ by a truncated Fourier series, and both sets of parameters are estimated
+jointly by gradient descent. We first note that the geometry is
+\emph{not identifiable} from a source term and Dirichlet boundary data alone, and
+that over-determined (Cauchy) boundary data restores well-posedness --- a
+condition that is physically natural in the nuclear setting, where flux and
+current are both measurable. We then validate the approach on a toy problem
+constructed by the method of manufactured solutions, recovering an unknown
+star-shaped boundary to an $L^2$ error of $\num{1.1e-2}$ and the field to
+$0.35\%$ relative error.
+\end{abstract}
+
+\section{Setting}
+Many diagnostic and design tasks in the nuclear industry reduce to an inverse
+problem for a second-order elliptic operator,
+\begin{equation}
+  Lu + f = 0 \quad\text{in } \Om, \qquad
+  L u := \dive\!\big(a(\vx)\,\grad u\big),
+  \label{eq:pde}
+\end{equation}
+where $f$ is a known source, $a$ a (possibly spatially varying) coefficient
+encoding material properties, and $u$ the field of interest. The steady neutron
+diffusion equation $-\dive(D\grad\phi)+\Sigma_a\phi = S$ is of exactly this type.
+The additional difficulty we target here is that the \emph{domain}~$\Om$ --- the
+region occupied by the medium --- is itself uncertain and is to be estimated
+together with $u$.
+
+We restrict to star-shaped domains about the origin, whose boundary is described
+by a radial function $r(\theta)$ expanded in Fourier modes,
+\begin{equation}
+  \dOm=\big\{\,r(\theta)(\cos\theta,\sin\theta) : \theta\in[0,2\pi)\,\big\},
+  \qquad
+  r(\theta)=a_0+\sum_{k=1}^{K}\big(c_k\cos k\theta+s_k\sin k\theta\big).
+  \label{eq:boundary}
+\end{equation}
+The unknowns are thus the field $u$ and the finite coefficient vector
+$(a_0,c_k,s_k)$.
+
+\section{Well-posedness: identifiability and the Cauchy-data fix}
+\label{sec:identifiability}
+It is tempting to pose the problem with data $\{f,\ u|_{\dOm}=g\}$: a source
+together with Dirichlet data. \textbf{As stated this is ill-posed --- the
+geometry is not recoverable.} The reason is direct: for \emph{any} admissible
+boundary $r(\theta)$, the forward Dirichlet problem
+\begin{equation}
+  Lu+f=0 \ \text{ in } \Om, \qquad u=g \ \text{ on } \dOm
+  \label{eq:dirichlet}
+\end{equation}
+has a unique solution. Hence there is an infinite family of
+$(\Om,u)$ pairs consistent with the data, all attaining zero residual, and a
+gradient-based solver has no reason to prefer the true shape among them. This is
+not a difficult-but-solvable situation; it is genuine under-determination.
+
+The standard remedy is to supply \emph{over-determined} (Cauchy) boundary data,
+prescribing both the value and the normal flux on the unknown boundary,
+\begin{equation}
+  u\big|_{\dOm}=g(\theta), \qquad
+  a\,\partial_n u\big|_{\dOm}=h(\theta).
+  \label{eq:cauchy}
+\end{equation}
+The extra Neumann condition is precisely what pins a free boundary; this is the
+structure of the Bernoulli free-boundary and inverse-obstacle problems. It is
+also the physically natural measurement model in the nuclear context, where the
+flux $u$ and the current $a\,\partial_n u$ are both accessible at detectors, so
+the extra condition costs nothing conceptually and leaves the joint-estimation
+architecture unchanged.
+
+\section{PINN formulation}
+The field is represented by a neural network $\uw:\R^2\to\R$ (a multilayer
+perceptron with $\tanh$ activations), and the boundary by the coefficients in
+\eqref{eq:boundary}. Writing the outward unit normal of \eqref{eq:boundary} as
+\begin{equation}
+  \nhat(\theta)=\frac{\big(r'\sin\theta+r\cos\theta,\ -r'\cos\theta+r\sin\theta\big)}
+                     {\sqrt{r^2+r'^2}},
+\end{equation}
+we minimise the composite objective
+\begin{equation}
+  \mathcal{L}
+  = \lambda_{\mathrm{pde}}\,\big\|\, Lu_w+f \,\big\|^2_{\Om}
+  + \lambda_{\mathrm{dir}}\,\big\|\, \uw-g \,\big\|^2_{\dOm}
+  + \lambda_{\mathrm{neu}}\,\big\|\, a\,\partial_n \uw-h \,\big\|^2_{\dOm},
+  \label{eq:loss}
+\end{equation}
+where the $\Om$- and $\dOm$-norms are Monte-Carlo estimates over interior
+collocation points and boundary points respectively, and derivatives of $\uw$
+are obtained by automatic differentiation. Both the interior and boundary sample
+points are differentiable functions of the Fourier coefficients through
+\eqref{eq:boundary}, so shape gradients are available through the same
+autodifferentiation. One deliberate design choice is to let the \emph{boundary}
+points carry the shape gradient --- geometry information lives on $\dOm$ --- while
+detaching the shape-dependence of the \emph{interior} collocation points, so that
+the estimated domain is driven by the boundary data rather than by the (arbitrary)
+placement of residual samples. A small penalty $\lambda_{\mathrm{pos}}\,
+\mathrm{ReLU}(\epsilon-r)$ keeps $r(\theta)>0$. The two parameter groups (network
+weights and Fourier coefficients) are advanced jointly with Adam, using a larger
+learning rate for the few boundary coefficients.
+
+\section{A toy problem by manufactured solutions}
+To obtain exact ground truth we use the method of manufactured solutions. We take
+$a\equiv 1$, so $L=\lap$, and choose the analytic field
+\begin{equation}
+  u^\ast(x,y)=x^2+xy+2y^2
+  \quad\Longrightarrow\quad
+  \lap u^\ast = 6
+  \quad\Longrightarrow\quad
+  f=-6 .
+\end{equation}
+For the true boundary we use three sine modes with amplitude ratios
+$2:1:0.5$; the overall amplitude and offset are chosen so that $r(\theta)>0$ and
+the shape is well-conditioned:
+\begin{equation}
+  a_0^\ast=1.4,\qquad
+  (s_1^\ast,s_2^\ast,s_3^\ast)=0.3\,(2,1,0.5)=(0.6,0.3,0.15),\qquad
+  c_k^\ast=0 .
+\end{equation}
+The synthetic Cauchy data \eqref{eq:cauchy} are then generated analytically:
+$g(\theta)=u^\ast$ and $h(\theta)=\grad u^\ast\!\cdot\nhat$ evaluated on the true
+boundary. The solver is given only $f$, $g(\theta)$ and $h(\theta)$; it is
+initialised from a circle (offset guess $a_0=1$, all modes zero) and uses
+$K=5$ Fourier modes, i.e.\ more than the three excited in the truth. Table
+\ref{tab:setup} collects the configuration.
+
+\begin{table}[ht]
+\centering
+\caption{Configuration of the demonstration.}
+\label{tab:setup}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Field network $\uw$ & MLP, $3$ hidden layers $\times\,64$, $\tanh$ \\
+Boundary model & Fourier series, $K=5$ (truth uses $3$) \\
+Collocation / boundary points & $800$ (resampled) / $360$ \\
+Loss weights $(\lambda_{\mathrm{pde}},\lambda_{\mathrm{dir}},\lambda_{\mathrm{neu}},\lambda_{\mathrm{pos}})$ & $(1,2,2,10)$ \\
+Optimiser & Adam, lr $\num{2e-3}$ (net) / $\num{2e-2}$ (coeffs) \\
+Iterations & $5000$ ($\sim$\SI{2}{min}, CPU) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+Starting from a circle, the estimated boundary deforms onto the true shape
+(Figure~\ref{fig:boundary}). The recovered field agrees with the manufactured
+solution throughout the interior, with a pointwise error two orders of magnitude
+below the field scale (Figure~\ref{fig:field}). The training history exhibits a
+plateau followed by a sharp drop near iteration $1500$--$2000$: the network first
+resolves the quadratic field, after which the geometry snaps into place. Crucially,
+the three active sine modes are recovered accurately while the additional
+(unexcited) modes remain essentially zero, showing that the extra degrees of
+freedom are not spuriously activated (Figure~\ref{fig:diagnostics}). Final
+accuracies are summarised in Table~\ref{tab:results}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig_boundary.png}
+  \caption{Left: the estimated boundary through training, evolving from the
+  initial circle to the true shape (dashed). Right: the final recovered boundary
+  overlaid on ground truth.}
+  \label{fig:boundary}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig_field.png}
+  \caption{The manufactured field $u^\ast$ (left), the learned field $\uw$
+  (centre), and the pointwise absolute error (right), all restricted to the
+  recovered domain. Note the error colour scale.}
+  \label{fig:field}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{fig_diagnostics.png}
+  \caption{Left: training losses (log scale), showing the plateau then sharp
+  descent. Right: recovered Fourier coefficients versus ground truth; the three
+  active sine modes ($s_1,s_2,s_3$) and the offset $a_0$ are recovered, while the
+  unexcited modes stay near zero.}
+  \label{fig:diagnostics}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Final accuracy.}
+\label{tab:results}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Boundary error $\|\hat r-r^\ast\|_{L^2(\theta)}$ & $\num{1.1e-2}$ \\
+Relative field RMS error & $\num{3.5e-3}$ \\
+Active modes recovered & $a_0,\,s_1,\,s_2,\,s_3$ \\
+Spurious modes & $\approx 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Extensions}
+The step to a spatially varying coefficient is a one-line change to the residual
+in \eqref{eq:loss}, replacing $\lap \uw$ by $\dive(a(\vx)\grad \uw)$; if $a$ is
+itself unknown, one obtains a coupled coefficient-and-geometry inverse problem,
+which is tractable in the same framework but calls for additional measurements
+and regularisation. The neutron diffusion operator has the identical structure,
+so the construction transfers directly. The Fourier parametrisation of the
+boundary is an asset rather than a limitation: it uses few parameters and carries
+a natural smoothness prior, so that under noisy data the geometry can be
+stabilised simply by penalising high-order modes (spectral decay). For domains
+that are not star-shaped, the radial map \eqref{eq:boundary} would be replaced by
+a level-set or periodic-spline boundary, leaving the remainder of the method
+unchanged. The obvious next experiment, and a strong one for demonstrating
+robustness, is to corrupt $g$ and $h$ with measurement noise and show that the
+spectral prior yields a stable reconstruction.
+
+\end{document}

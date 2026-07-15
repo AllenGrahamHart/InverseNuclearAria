@@ -1,0 +1,365 @@
+{
+  "cases": {
+    "criticality": {
+      "label": "Criticality geometry",
+      "metric_keys": {
+        "data": "outgoing_relative_l2",
+        "geometry": "geometry_rms",
+        "parameter": "k_eff_error_pcm",
+        "state": "scalar_flux_relative_l2"
+      },
+      "runs": [
+        {
+          "case": "criticality",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "fission_source_relative_l2": 0.11145707285501712,
+          "geometry_rms": 0.02900918397913664,
+          "hostname": "modal",
+          "iterations": 2500,
+          "k_eff_absolute_error": 0.00014310425200059207,
+          "k_eff_error_pcm": 13.552229745358131,
+          "k_eff_recovered": 1.0560892820358276,
+          "k_eff_true": 1.055946177783827,
+          "outgoing_relative_l2": 0.03401733189821243,
+          "runtime_seconds": 31.780778721999997,
+          "scalar_flux_relative_l2": 0.07976882190632811,
+          "seed": 0,
+          "torch_version": "2.13.0+cu130"
+        },
+        {
+          "case": "criticality",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "fission_source_relative_l2": 0.15300659242707704,
+          "geometry_rms": 0.04250618537081879,
+          "hostname": "modal",
+          "iterations": 2000,
+          "k_eff_absolute_error": 0.00013499802031113894,
+          "k_eff_error_pcm": 12.784555041855144,
+          "k_eff_recovered": 1.0560811758041382,
+          "k_eff_true": 1.055946177783827,
+          "outgoing_relative_l2": 0.045431748032569885,
+          "runtime_seconds": 17.981383694999998,
+          "scalar_flux_relative_l2": 0.10058753135098689,
+          "seed": 1,
+          "torch_version": "2.13.0+cu130"
+        },
+        {
+          "case": "criticality",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "fission_source_relative_l2": 0.15896173272335304,
+          "geometry_rms": 0.03765055574302559,
+          "hostname": "modal",
+          "iterations": 2000,
+          "k_eff_absolute_error": 0.00012295788206651004,
+          "k_eff_error_pcm": 11.644332320475707,
+          "k_eff_recovered": 1.0560691356658936,
+          "k_eff_true": 1.055946177783827,
+          "outgoing_relative_l2": 0.042536407709121704,
+          "runtime_seconds": 17.814766284999997,
+          "scalar_flux_relative_l2": 0.11565975296349783,
+          "seed": 2,
+          "torch_version": "2.13.0+cu130"
+        }
+      ],
+      "statistics": {
+        "data": {
+          "max": 0.045431748032569885,
+          "mean": 0.04066182921330134,
+          "min": 0.03401733189821243,
+          "sample_std": 0.005933612502077806
+        },
+        "geometry": {
+          "max": 0.04250618537081879,
+          "mean": 0.03638864169766034,
+          "min": 0.02900918397913664,
+          "sample_std": 0.006836415869092885
+        },
+        "parameter": {
+          "max": 13.552229745358131,
+          "mean": 12.66037236922966,
+          "min": 11.644332320475707,
+          "sample_std": 0.9599917437684309
+        },
+        "state": {
+          "max": 0.11565975296349783,
+          "mean": 0.0986720354069376,
+          "min": 0.07976882190632811,
+          "sample_std": 0.018021974824401994
+        }
+      }
+    },
+    "diffusion": {
+      "label": "Diffusion source",
+      "metric_keys": {
+        "data": "leakage_relative_l2",
+        "geometry": "geometry_rms",
+        "parameter": "intensity_relative_error",
+        "state": "field_relative_l2"
+      },
+      "runs": [
+        {
+          "case": "diffusion",
+          "device": "cpu",
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.013353133338234591,
+          "geometry_rms": 0.010526222169429647,
+          "hostname": "local",
+          "intensity_recovered": 4.845444044707129,
+          "intensity_relative_error": 0.03091119105857416,
+          "intensity_true": 5.0,
+          "iterations": 3000,
+          "leakage_relative_l2": 0.013163387779202496,
+          "runtime_seconds": 165.0308057400107,
+          "seed": 0,
+          "sensor_relative_l2": 0.013712897885033035,
+          "torch_version": "2.13.0+cpu"
+        },
+        {
+          "case": "diffusion",
+          "device": "cpu",
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.03273989853984201,
+          "geometry_rms": 0.029650568375399255,
+          "hostname": "local",
+          "intensity_recovered": 4.897739698605763,
+          "intensity_relative_error": 0.020452060278847384,
+          "intensity_true": 5.0,
+          "iterations": 1800,
+          "leakage_relative_l2": 0.019367911725594513,
+          "runtime_seconds": 192.1509159260022,
+          "seed": 1,
+          "sensor_relative_l2": 0.03262364382617694,
+          "torch_version": "2.13.0+cpu"
+        },
+        {
+          "case": "diffusion",
+          "device": "cpu",
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.033561521130333595,
+          "geometry_rms": 0.03370885260802094,
+          "hostname": "local",
+          "intensity_recovered": 4.859354618842775,
+          "intensity_relative_error": 0.028129076231445005,
+          "intensity_true": 5.0,
+          "iterations": 1800,
+          "leakage_relative_l2": 0.01631594497001377,
+          "runtime_seconds": 180.08344543499697,
+          "seed": 2,
+          "sensor_relative_l2": 0.03400884449317372,
+          "torch_version": "2.13.0+cpu"
+        }
+      ],
+      "statistics": {
+        "data": {
+          "max": 0.019367911725594513,
+          "mean": 0.016282414824936926,
+          "min": 0.013163387779202496,
+          "sample_std": 0.0031023978715357657
+        },
+        "geometry": {
+          "max": 0.03370885260802094,
+          "mean": 0.024628547717616616,
+          "min": 0.010526222169429647,
+          "sample_std": 0.012380392042599924
+        },
+        "parameter": {
+          "max": 0.03091119105857416,
+          "mean": 0.02649744252295552,
+          "min": 0.020452060278847384,
+          "sample_std": 0.005417104908146637
+        },
+        "state": {
+          "max": 0.033561521130333595,
+          "mean": 0.026551517669470063,
+          "min": 0.013353133338234591,
+          "sample_std": 0.011437516235466207
+        }
+      }
+    },
+    "toy": {
+      "label": "Toy free boundary",
+      "metric_keys": {
+        "data": "dirichlet_relative_l2",
+        "geometry": "boundary_rms",
+        "parameter": "a0_relative_error",
+        "state": "field_relative_l2"
+      },
+      "runs": [
+        {
+          "a0_recovered": 1.4035328960213358,
+          "a0_relative_error": 0.002523497158097095,
+          "a0_true": 1.4,
+          "boundary_rms": 0.03916302202686481,
+          "case": "toy",
+          "device": "cpu",
+          "dirichlet_relative_l2": 0.004206751460378913,
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.0356777711585824,
+          "hostname": "local",
+          "iterations": 5000,
+          "neumann_relative_l2": 0.005206634312684241,
+          "runtime_seconds": 132.43286079500103,
+          "seed": 0,
+          "torch_version": "2.13.0+cpu"
+        },
+        {
+          "a0_recovered": 1.4009929481937324,
+          "a0_relative_error": 0.0007092487098089348,
+          "a0_true": 1.4,
+          "boundary_rms": 0.024451483350637893,
+          "case": "toy",
+          "device": "cpu",
+          "dirichlet_relative_l2": 0.00853813340377926,
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.02755153347204988,
+          "hostname": "local",
+          "iterations": 3000,
+          "neumann_relative_l2": 0.00319992948243857,
+          "runtime_seconds": 193.75750186599907,
+          "seed": 1,
+          "torch_version": "2.13.0+cpu"
+        },
+        {
+          "a0_recovered": 1.403450600814087,
+          "a0_relative_error": 0.002464714867205064,
+          "a0_true": 1.4,
+          "boundary_rms": 0.06929872229432801,
+          "case": "toy",
+          "device": "cpu",
+          "dirichlet_relative_l2": 0.006110104709522639,
+          "dtype": "torch.float64",
+          "field_relative_l2": 0.06586371846671986,
+          "hostname": "local",
+          "iterations": 3000,
+          "neumann_relative_l2": 0.008452644436009836,
+          "runtime_seconds": 170.42369071200665,
+          "seed": 2,
+          "torch_version": "2.13.0+cpu"
+        }
+      ],
+      "statistics": {
+        "data": {
+          "max": 0.00853813340377926,
+          "mean": 0.006284996524560271,
+          "min": 0.004206751460378913,
+          "sample_std": 0.002170980825601417
+        },
+        "geometry": {
+          "max": 0.06929872229432801,
+          "mean": 0.044304409223943575,
+          "min": 0.024451483350637893,
+          "sample_std": 0.022861410869647197
+        },
+        "parameter": {
+          "max": 0.002523497158097095,
+          "mean": 0.0018991535783703644,
+          "min": 0.0007092487098089348,
+          "sample_std": 0.0010309069000643434
+        },
+        "state": {
+          "max": 0.06586371846671986,
+          "mean": 0.043031007699117385,
+          "min": 0.02755153347204988,
+          "sample_std": 0.020186838422156354
+        }
+      }
+    },
+    "transport": {
+      "label": "Transient transport source",
+      "metric_keys": {
+        "data": "outgoing_relative_l2",
+        "geometry": "geometry_rms",
+        "parameter": "intensity_relative_error",
+        "state": "final_scalar_relative_l2"
+      },
+      "runs": [
+        {
+          "case": "transport_source",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "final_scalar_relative_l2": 0.03794967383146286,
+          "geometry_rms": 0.024481948558826495,
+          "hostname": "modal",
+          "intensity_recovered": 3.5524795055389404,
+          "intensity_relative_error": 0.11188012361526489,
+          "intensity_true": 4.0,
+          "iterations": 6000,
+          "outgoing_relative_l2": 0.03898044675588608,
+          "runtime_seconds": 63.64081403,
+          "seed": 0,
+          "sensor_relative_l2": 0.009607120834481257,
+          "torch_version": "2.13.0+cu130"
+        },
+        {
+          "case": "transport_source",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "final_scalar_relative_l2": 0.04304148256778717,
+          "geometry_rms": 0.02696086320145578,
+          "hostname": "modal",
+          "intensity_recovered": 3.5615041255950928,
+          "intensity_relative_error": 0.1096239686012268,
+          "intensity_true": 4.0,
+          "iterations": 5000,
+          "outgoing_relative_l2": 0.08002308011054993,
+          "runtime_seconds": 70.246085752,
+          "seed": 1,
+          "sensor_relative_l2": 0.022348404333797308,
+          "torch_version": "2.13.0+cu130"
+        },
+        {
+          "case": "transport_source",
+          "device": "cuda",
+          "dtype": "torch.float32",
+          "final_scalar_relative_l2": 0.0428481325507164,
+          "geometry_rms": 0.030460764078510647,
+          "hostname": "modal",
+          "intensity_recovered": 3.4375762939453125,
+          "intensity_relative_error": 0.14060592651367188,
+          "intensity_true": 4.0,
+          "iterations": 5000,
+          "outgoing_relative_l2": 0.0494859516620636,
+          "runtime_seconds": 69.241399065,
+          "seed": 2,
+          "sensor_relative_l2": 0.015206884027874379,
+          "torch_version": "2.13.0+cu130"
+        }
+      ],
+      "statistics": {
+        "data": {
+          "max": 0.08002308011054993,
+          "mean": 0.05616315950949987,
+          "min": 0.03898044675588608,
+          "sample_std": 0.021320489362342033
+        },
+        "geometry": {
+          "max": 0.030460764078510647,
+          "mean": 0.027301191946264305,
+          "min": 0.024481948558826495,
+          "sample_std": 0.003003901878475931
+        },
+        "parameter": {
+          "max": 0.14060592651367188,
+          "mean": 0.12070333957672119,
+          "min": 0.1096239686012268,
+          "sample_std": 0.01727302185342803
+        },
+        "state": {
+          "max": 0.04304148256778717,
+          "mean": 0.041279762983322144,
+          "min": 0.03794967383146286,
+          "sample_std": 0.002885561709056571
+        }
+      }
+    }
+  },
+  "note": "Seed 0 is the representative run. Seeds 1 and 2 use the stated shorter robustness budgets for the three realistic models.",
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

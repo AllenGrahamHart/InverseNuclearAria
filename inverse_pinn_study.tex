@@ -1,0 +1,485 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\graphicspath{{figures/}}
+\sisetup{detect-all,round-mode=places,round-precision=3}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Sone}{\mathbb{S}^1}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\pstar}{\psi^{\star}}
+\newcommand{\phistar}{\phi^{\star}}
+\newcommand{\ustar}{u^{\star}}
+\newcommand{\keff}{k_{\mathrm{eff}}}
+\newcommand{\relLtwo}[2]{\|#1-#2\|_2/\|#2\|_2}
+
+\title{Neural residual minimisation for four planar inverse problems\\
+\large From an elliptic free boundary to neutron transport criticality}
+\author{Working computational note for Andreas Kyprianou and Emma Horton}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study four synthetic inverse problems of increasing transport complexity on two-dimensional spatial domains.  The first is an analytically manufactured elliptic Cauchy problem in which an outer boundary and a field are recovered together.  The other three recover an internal neutron source from diffusion data, an internal source from time-dependent angular-transport data, and a fissile region together with $\keff$ in a transport eigenproblem.  For these three problems the target is produced by an independent finite-difference or discrete-ordinates solver, rather than by imposing an unphysical analytic flux.  In every inverse calculation the state is represented by a smooth neural trial function; the geometry is a low-order radial Fourier series; and the finite-dimensional parameters minimise a regularised empirical residual functional.  The principal runs give state relative errors of $3.57\%$, $1.34\%$, $3.79\%$, and $7.98\%$, respectively.  Three-seed experiments expose the expected non-convex variability without changing the qualitative reconstruction.  The purpose is a controlled proof of concept: the experiments demonstrate that a common differentiable trial-family construction can recover the stated restricted targets, not uniqueness for unrestricted inverse transport.
+\end{abstract}
+
+\tableofcontents
+
+\section{Purpose and progression}
+
+The neutron transport equation has both an operator/semigroup formulation and a probabilistic representation through a branching Markov process; these viewpoints are developed, for example, in \citet{cox2019multispecies,harris2020nte}.  The present note asks a deliberately numerical question.  If a physical coefficient or region is unknown, can one minimise the transport residual and the observation discrepancy simultaneously over a flexible state function and a small, interpretable family of inverse parameters?
+
+The term \emph{physics-informed neural network} (PINN) is commonly used for this construction \citep{raissi2019pinn}.  Here it is more useful to regard the method as a mesh-free, nonlinear trial family for a PDE-constrained least-squares problem.  No probabilistic meaning is assigned to the network itself.  Probability enters in a familiar way when integrals in the population objective are approximated by empirical averages over randomly sampled collocation points.
+
+The four experiments form a ladder.
+\begin{enumerate}[leftmargin=2em]
+  \item An elliptic problem admits a positive, quadratic analytical solution.  It is therefore a genuine method-of-manufactured-solutions test.
+  \item A diffusion source produces its physical state through an independent elliptic solve.
+  \item A transient angular flux lives on $\Omega\times\Sone\times[0,T]$ and is compared with an independent $S_N$ finite-volume calculation.
+  \item A transport criticality problem retains its homogeneous eigenvalue structure.  No artificial forcing is added.
+\end{enumerate}
+All observations are synthetic and noise-free.  This isolates approximation and optimisation error before detector noise or model discrepancy are introduced.
+
+\section{A mathematical description of the neural inverse method}
+\label{sec:method}
+
+\subsection{A finite-dimensional nonlinear trial family}
+
+Let $z_0=x\in\R^{d_0}$ and define
+\begin{equation}
+ z_{\ell}=\tanh(W_{\ell}z_{\ell-1}+b_{\ell}),\qquad
+ f_w(x)=W_{L+1}z_L+b_{L+1}.
+ \label{eq:mlp}
+\end{equation}
+The entries of the matrices and vectors in \eqref{eq:mlp} are collected into $w\in\R^P$.  Thus $\{f_w:w\in\R^P\}$ is simply a finite-dimensional, nonlinearly parametrised class of smooth functions.  Approximation theorems explain its flexibility \citep{hornik1991approximation}; they do not say that a finite optimisation run finds the best approximation.  We use $\tanh$ because the differential operators below require stable first or second input derivatives.  Positivity is imposed, when appropriate, through
+\[
+ \operatorname{softplus}(z)=\log(1+e^z),
+\]
+and initial or boundary conditions are sometimes imposed exactly by multiplying the output by a vanishing factor.
+
+For transport the network input is
+\[
+ (x,y,\omega_1,\omega_2,t),\qquad \omega=(\cos\alpha,\sin\alpha)\in\Sone.
+\]
+Using $(\cos\alpha,\sin\alpha)$ avoids the discontinuity between the numerical values $0$ and $2\pi$ for the same direction.  The scalar flux is evaluated by the same midpoint angular quadrature as appears in the inverse residual,
+\begin{equation}
+ \phi_w(x,t)=\int_{\Sone}\psi_w(x,\omega,t)\dd\omega
+ \approx\sum_{j=1}^{M}q_j\psi_w(x,\omega_j,t).
+ \label{eq:angularquadrature}
+\end{equation}
+
+\subsection{Differentiable geometry}
+
+Every unknown region is star-shaped about the origin and has radial graph
+\begin{equation}
+ r_{\eta}(\theta)=a_0+\sum_{m=1}^{K}{c_m\cos(m\theta)+s_m\sin(m\theta)},
+ \qquad \eta=(a_0,c_1,\ldots,c_K,s_1,\ldots,s_K).
+ \label{eq:radial}
+\end{equation}
+This is a prior restriction, not a conclusion drawn from the data.  It makes shape derivatives ordinary derivatives with respect to $\eta$, and the coefficients remain interpretable.  For an internal region $D_\eta$ we use the soft indicator
+\begin{equation}
+ H_\varepsilon(x;\eta)=
+ \left(1+\exp\left\{-\frac{r_\eta(\arg x)-|x|}{\varepsilon}\right\}\right)^{-1}.
+ \label{eq:indicator}
+\end{equation}
+A penalty on negative radii and $\sum_{m=1}^K m^4(c_m^2+s_m^2)$ supplies positivity and a mild smoothness prior.  Source strengths and $\keff$ are positive transforms of unconstrained scalar parameters.
+
+\subsection{Population and empirical residual functionals}
+
+Write $\mathcal L_\eta u=f_\eta$ for a generic field equation, $\mathcal B u=g$ for its physical boundary condition, and $\mathcal O u=y$ for observations.  Given sampling measures $\mu_\Omega$, $\mu_\Gamma$, and $\mu_{\mathcal O}$, the ideal objective has the form
+\begin{align}
+ \mathcal J(w,\eta)
+  ={}&\lambda_R\E_{X\sim\mu_\Omega}
+       |\mathcal L_\eta u_w(X)-f_\eta(X)|^2
+   +\lambda_B\E_{Z\sim\mu_\Gamma}|\mathcal B u_w(Z)-g(Z)|^2 \notag\\
+   &+\lambda_O\E_{Y\sim\mu_{\mathcal O}}|\mathcal O u_w(Y)-y(Y)|^2
+   +\lambda_G\mathcal R(\eta).
+ \label{eq:populationloss}
+\end{align}
+In computation, each expectation is replaced by a finite empirical mean.  A \emph{collocation point} is one sampled argument of a residual; a \emph{batch} is the finite sample used in one objective/gradient evaluation; an \emph{iteration} is one parameter update.  Interior points are resampled between iterations, so the gradient is a noisy estimate of the gradient of \eqref{eq:populationloss}.  Boundary observations themselves remain fixed.  Loss components are divided by physical root-mean-square scales before the displayed weights $\lambda$ are applied.
+
+The derivatives $\nabla_x u_w$, $\Delta u_w$, and $\partial_t u_w$ are obtained by automatic differentiation: the chain rule is applied systematically to the finite composition \eqref{eq:mlp} \citep{baydin2018ad}.  This is neither a finite-difference approximation in $x$ nor symbolic manipulation of a closed formula.  There is nevertheless a discretisation error from the finite neural trial family, the empirical collocation measures, and the angular quadrature.
+
+\subsection{Adam as a stochastic optimisation rule}
+
+At iteration $n$, let $g_n=\nabla\widehat{\mathcal J}_n(\vartheta_n)$ for all state, geometry, and scalar coordinates $\vartheta=(w,\eta,\ldots)$.  Adam \citep{kingma2015adam} uses coordinatewise recursions
+\begin{align}
+ m_n&=\beta_1m_{n-1}+(1-\beta_1)g_n,
+ &v_n&=\beta_2v_{n-1}+(1-\beta_2)g_n^{\odot2},\notag\\
+ \widehat m_n&=m_n/(1-\beta_1^n),
+ &\widehat v_n&=v_n/(1-\beta_2^n),\notag\\
+ \vartheta_{n+1}&=\vartheta_n-\gamma
+ \widehat m_n\oslash(\sqrt{\widehat v_n}+\delta).
+ \label{eq:adam}
+\end{align}
+The learning rate $\gamma$ is the nominal step size.  The moving first and second moments in \eqref{eq:adam} smooth noisy gradients and rescale coordinates whose gradients have very different magnitudes.  They do not convexify the objective.  Consequently, different initial weights can lead to different local minima, and small empirical residual does not by itself prove small physical error.  We therefore retain component losses, independent validation grids, and three random seeds.
+
+\subsection{What the manufactured experiments establish}
+
+Only the first target field is analytical.  In Experiments II--IV, ``manufactured'' means that a physically plausible geometry and material parameters are fixed, an independent forward code generates the state and observations, and the inverse procedure is asked to reconstruct the hidden inputs.  The reference solvers and neural residuals use different trial spaces and numerical methods.  The tests establish recovery within the Fourier/scalar parameterisation under the stated dense, clean observations.  They are not uniqueness theorems and do not support simultaneous recovery of arbitrary geometry, source density, all cross-sections, and detector response.
+
+\section{Experiment I: an elliptic Cauchy free boundary}
+\label{sec:toy}
+
+\subsection{Forward model and inverse information}
+
+The true domain is $\Omega^\star=\{(r,\theta):0\leq r<r^\star(\theta)\}$, with
+\begin{equation}
+ r^\star(\theta)=1.4+0.60\sin\theta+0.30\sin(2\theta)+0.15\sin(3\theta),
+ \qquad
+ \ustar(x,y)=x^2+xy+2y^2.
+ \label{eq:toytruth}
+\end{equation}
+Thus $\Delta\ustar=6$ and $\ustar\geq0$.  At $x^\star(\theta)=r^\star(\theta)(\cos\theta,\sin\theta)$ we generate the exact Cauchy data
+\[
+ g(\theta)=\ustar(x^\star(\theta)),\qquad
+ h(\theta)=\nabla\ustar(x^\star(\theta))\cdot n^\star(\theta).
+\]
+The inverse trial boundary uses $K=5$, although only three sine modes are active in the truth, and starts from the circle $r\equiv1$.  For a candidate radius $r_\eta$, its boundary points and normal are inserted into the neural Dirichlet and Neumann traces.  The state network has three hidden layers of width $64$.
+
+\paragraph{Known, unknown, observed.}
+The forcing $6$ and the Cauchy functions indexed by polar angle are known.  The outer boundary and $u$ are unknown.  We observe $360$ values of each trace.  Dirichlet data alone would allow a field to be extended to many trial domains; the normal trace adds the overdetermination that constrains the low-dimensional boundary.  This reasoning is specific to the trial class and is not a general free-boundary uniqueness claim.
+
+\subsection{Results}
+
+The representative seed ran for $5000$ Adam iterations in float64 on a local CPU\@.  We select the iterate with minimum empirical objective before computing test metrics, the deterministic analogue of early stopping.  This matters here: a late Adam excursion raised the final-step field error, while the selected iteration retained a good Cauchy fit.  The recovered mean radius is $1.40353$ (relative error $0.252\%$), radial RMS error is $0.0392$, field relative $L^2$ error is $3.57\%$, and relative errors in the Dirichlet and Neumann traces are $0.421\%$ and $0.521\%$.  Runtime was $132.4$ seconds.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{toy_geometry_state.pdf}
+ \caption{Experiment I geometry and state.  The first panel deliberately retains the large early shape excursions.  Exact and neural fields use a common colour scale; the error panel has its own nonnegative scale.}
+ \label{fig:toy-state}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=0.94\textwidth]{toy_observations.pdf}
+ \caption{Experiment I synthetic Cauchy observations and the reconstructed traces, evaluated on the recovered boundary.}
+ \label{fig:toy-obs}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{toy_diagnostics.pdf}
+ \caption{Experiment I optimisation diagnostics.  The oscillatory spikes and the seed dependence reported later are consequences of the non-convex joint state--shape objective, not suppressed plotting artefacts.}
+ \label{fig:toy-diag}
+\end{figure}
+
+\clearpage
+\section{Experiment II: an internal source in neutron diffusion}
+\label{sec:diffusion}
+
+\subsection{Model and numerical truth}
+
+Let $\Omega=(-1,1)^2$.  We solve
+\begin{equation}
+ -D_0\Delta u+\Sigma_a u=s_0H_\varepsilon(x;\eta)
+ \quad\hbox{in }\Omega,
+ \qquad u=0\quad\hbox{on }\partial\Omega,
+ \label{eq:diffusion}
+\end{equation}
+with $D_0=0.15$, $\Sigma_a=0.80$, $s_0^\star=5$, and $\varepsilon=0.035$.  The zero value is an idealised extrapolated vacuum boundary.  The true source has
+\begin{align*}
+ a_0^\star&=0.44,&
+ c^\star&=(0.075,0.035,0,-0.018),&
+ s^\star&=(-0.025,0,0.030,0).
+\end{align*}
+All coefficients and the source are nonnegative in the physical equation.  Rather than reverse-engineering a forcing from an arbitrary smooth $u$, a five-point finite-difference solution of \eqref{eq:diffusion} on a $161\times161$ nodal grid supplies the numerical truth.
+
+The state trial is
+\[
+ u_w(x,y)=C(1-x^2)(1-y^2)\operatorname{softplus}(f_w(x,y)),
+\]
+so nonnegativity and the boundary value hold exactly.  The network has four hidden layers of width $64$.  The inverse loss contains the PDE residual at $1200$ resampled points, the outward current
+\[
+ J_n=-D_0\nabla u\cdot n
+\]
+at $80$ locations on each side, and flux values at a $7\times7$ in-core monitor array.
+
+\paragraph{Known, unknown, observed.}
+$D_0$, $\Sigma_a$, $\varepsilon$, the outer square, and the boundary condition are known.  The state $u$, the Fourier source support, and the positive scalar $s_0$ are unknown.  Leakage alone left a marked area--intensity trade-off in pilot runs: a larger weak source can resemble a smaller strong source at the boundary.  The sparse in-core flux measurements were therefore included to constrain that degeneracy.  An arbitrary function $s(x)$ is not claimed to be identifiable from these data.
+
+\subsection{Results}
+
+After $3000$ local float64 CPU iterations, the radial RMS error is $0.0105$, the field relative error is $1.34\%$, and the leakage and in-core observation errors are $1.32\%$ and $1.37\%$.  The recovered strength is $\widehat s_0=4.8454$, a $3.09\%$ error, and runtime is $165.0$ seconds.  The spatial error is largest near the smoothed source interface, as expected when a globally smooth trial function approximates a rapidly varying second derivative.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{diffusion_geometry_state.pdf}
+ \caption{Experiment II source-geometry evolution, true and reconstructed sources, and diffusion field.  The dashed contour in the reconstructed-source panel is the true half-height interface.  Each truth/reconstruction pair shares a colour scale.}
+ \label{fig:diff-state}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{diffusion_observations.pdf}
+ \caption{Experiment II boundary currents and in-core flux monitors.  The third panel compares all $49$ sensor positions against the numerical reference.}
+ \label{fig:diff-obs}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{diffusion_diagnostics.pdf}
+ \caption{Experiment II component objectives and validation errors.  Validation errors are evaluated every $50$ iterations on fixed points independent of the current residual batch.}
+ \label{fig:diff-diag}
+\end{figure}
+
+\clearpage
+\section{Experiment III: a transient transport source}
+\label{sec:transport}
+
+\subsection{Planar one-speed transport model}
+
+For $(x,\omega,t)\in\Omega\times\Sone\times(0,T]$, with $T=0.8$ and speed $v=1$, consider
+\begin{align}
+ \frac1v\partial_t\psi+\omega\cdot\nabla_x\psi+\Sigma_t\psi
+ =\frac{\Sigma_s+\nu\Sigma_f}{2\pi}\phi
+  +\frac{s_0}{2\pi}H_\varepsilon(x;\eta)p(t),
+ \qquad
+ \phi(x,t)=\int_{\Sone}\psi(x,\omega,t)\dd\omega,
+ \label{eq:transient}
+\end{align}
+where $(\Sigma_t,\Sigma_s,\nu\Sigma_f)=(1.20,0.65,0.15)$, $p(t)=1-e^{-7t}$, and $\varepsilon=0.045$.  Initial flux and incoming boundary flux are zero.  Isotropic scattering, isotropic fission production, and an isotropic external source are deliberately simple but recognisably physical one-speed choices.
+
+The true source has $s_0^\star=4$, $a_0^\star=0.40$,
+\begin{align*}
+ c^\star&=(0.060,0.030,0,-0.016),&
+ s^\star&=(-0.020,0,0.025,0).
+\end{align*}
+The independent reference uses a positivity-preserving explicit first-order upwind finite-volume method on $121^2$ cell centres, $32$ midpoint directions, and $165$ time steps.  The inverse state uses four $72$-wide hidden layers and
+\[
+ \psi_w(x,\omega,t)=C\frac{t}{T}\operatorname{softplus}
+ f_w(x,y,\omega_1,\omega_2,2t/T-1),
+\]
+which enforces nonnegativity and the initial condition.  At each inverse iteration, $256$ space--time points are expanded over the $32$ quadrature directions to evaluate $\phi_w$; one randomly chosen direction at each base point supplies an unbiased empirical average of the directional PDE residual.  The state is first fitted for $400$ iterations before geometry and intensity updates begin, avoiding the attractive zero-state/zero-source basin.
+
+\paragraph{Known, unknown, observed.}
+All cross-sections, $p(t)$, the outer square, initial data, and vacuum inflow are known.  The angular flux, Fourier source region, and $s_0$ are unknown.  We use the complete outgoing angular trace of the reference discretisation and $5\times5$ in-core scalar-flux monitors at $t=0.2,0.4,0.6,0.8$.  Boundary-only pilot calculations again approached a weak-source basin, motivating the internal monitors.  A few angle-integrated detector counts would not identify an unrestricted five-variable source.
+
+\subsection{Results}
+
+The $6000$-iteration representative run used float32 on a Modal CUDA GPU and took $63.6$ seconds.  Its radial RMS error is $0.0245$, final-time scalar-flux relative error $3.79\%$, outgoing angular-data error $3.90\%$, and in-core monitor error $0.961\%$.  It recovers $\widehat s_0=3.5525$, an $11.2\%$ intensity error.  Geometry is more accurate than the intensity because the spatial pattern of the monitors and leakage localises the interface, whereas overall magnitude remains partially correlated with the neural state amplitude.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{transport_geometry_state.pdf}
+ \caption{Experiment III source-geometry evolution, true and reconstructed sources, and scalar flux at $T=0.8$.  Each truth/reconstruction pair shares a colour scale.}
+ \label{fig:transport-state}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{transport_observations.pdf}
+ \caption{Experiment III observations and phase-space slice.  Top: angle-integrated outgoing flux through the upper side as a function of position and time.  Bottom: an angular-flux slice at $T=0.8$ for the ordinate closest to $(1,0)$.}
+ \label{fig:transport-obs}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{transport_diagnostics.pdf}
+ \caption{Experiment III training histories.  Geometry and scalar errors use independent validation points every $100$ iterations; the source parameters are frozen during the initial state-fitting period.}
+ \label{fig:transport-diag}
+\end{figure}
+
+\clearpage
+\section{Experiment IV: fissile geometry and \texorpdfstring{$\keff$}{k-effective}}
+\label{sec:criticality}
+
+\subsection{Transport eigenproblem without manufactured forcing}
+
+The stationary one-speed model is
+\begin{equation}
+ \omega\cdot\nabla_x\psi+\Sigma_t\psi
+ =\frac{\Sigma_s}{2\pi}\phi
+  +\frac{\nu\Sigma_f}{2\pi\keff}H_\varepsilon(x;\eta)\phi,
+ \qquad \phi(x)=\int_{\Sone}\psi(x,\omega)\dd\omega,
+ \label{eq:criticality}
+\end{equation}
+on the same square with vacuum inflow and normalisation $\int_\Omega\phi(x)\dd x=1$.  We take $(\Sigma_t,\Sigma_s,\nu\Sigma_f)=(1.00,0.55,2.35)$ and $\varepsilon=0.040$.  The true fissile region has $a_0^\star=0.52$,
+\begin{align*}
+ c^\star&=(0.070,-0.025,0,0.018),&
+ s^\star&=(0.020,0,-0.030,0).
+\end{align*}
+The numerical truth is an $S_N$ eigenpair from upwind transport sweeps with converged scattering-source iteration inside power iteration.  On the finest $41^2\times16$ calculation, $\keff^\star=1.05594618$; the system is slightly supercritical under this simplified material model.  This preserves the eigenproblem and introduces no artificial source.
+
+The neural state has four hidden layers of width $72$ and a softplus output.  The objective comprises the residual of \eqref{eq:criticality}, vacuum inflow, the eigenfunction normalisation, the outgoing angular trace, a supplied measurement of $\keff$, and geometry regularisation.  The $\keff$ term is scaled by its observed value and weighted by $100$; without an independent $\keff$ datum, simultaneously varying fission magnitude and eigenvalue would have an exact scaling ambiguity.
+
+\paragraph{Known, unknown, observed.}
+The outer domain, non-fission and in-region fission cross-sections, quadrature model, and vacuum condition are known.  The eigenflux, fissile Fourier geometry, and positive $\keff$ are unknown.  We observe the normalised outgoing angular trace and $\keff$.  These data meaningfully constrain this low-dimensional region, but do not identify an arbitrary spatial fission cross-section.  The probabilistic interpretation of $\keff$ through fission generations is discussed rigorously by \citet{kyprianou2021keff}; the experiment here solves the corresponding deterministic eigenproblem.
+
+\subsection{Results}
+
+The representative $2500$-iteration float32 Modal GPU run took $31.8$ seconds.  Radial RMS error is $0.0290$, scalar eigenflux relative error $7.98\%$, fission-source error $11.15\%$, and outgoing-data error $3.40\%$.  We obtain $\widehat k_{\rm eff}=1.05608928$, an absolute error $1.431\times10^{-4}$ or $13.6$ pcm under the relative convention $10^5|\widehat k-k^\star|/k^\star$.  The eigenvalue is consequently much better determined than the pointwise eigenfunction, an expected consequence of including it directly as a scalar observation.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{criticality_geometry_state.pdf}
+ \caption{Experiment IV fissile-geometry evolution, true and reconstructed fission sources, and scalar eigenflux.  Each truth/reconstruction pair shares a colour scale.}
+ \label{fig:critical-state}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=0.95\textwidth]{criticality_observations.pdf}
+ \caption{Experiment IV angle-integrated outgoing leakage on all four sides.  The optimisation uses the underlying angular trace; the reduction shown here is physically easier to read.}
+ \label{fig:critical-obs}
+\end{figure}
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{criticality_diagnostics.pdf}
+ \caption{Experiment IV losses, validation errors, and eigenvalue convergence.  The sharp early convergence of $\keff$ follows from its separately weighted datum and should not be interpreted as equally rapid convergence of the eigenfunction.}
+ \label{fig:critical-diag}
+\end{figure}
+
+\clearpage
+\section{Cross-experiment comparison and verification}
+\label{sec:comparison}
+
+\subsection{Principal results}
+
+Table~\ref{tab:main-results} compares quantities evaluated from the saved arrays, not values read from plots.  Geometry error is
+\[
+ \left(\frac{1}{2\pi}\int_0^{2\pi}
+ |\widehat r(\theta)-r^\star(\theta)|^2\dd\theta\right)^{1/2}.
+\]
+State and observation errors are discrete relative Euclidean norms on the stated validation grid or observation set.  Runtimes measure training only and are hardware-dependent.
+
+\begin{table}[ht]
+\centering
+\caption{Representative seed-0 results.  ``Parameter'' is the mean-radius error in I, source-intensity error in II--III, and $\keff$ error in IV.}
+\label{tab:main-results}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrl@{}}
+\toprule
+Experiment & Geometry RMS & State & Observation & Parameter & Iter. & Time (s) & Compute\\
+\midrule
+I: elliptic boundary & 0.0392 & 3.57\% & 0.421\% & 0.252\% & 5000 & 132.4 & local CPU, f64\\
+II: diffusion source & 0.0105 & 1.34\% & 1.32\% & 3.09\% & 3000 & 165.0 & local CPU, f64\\
+III: transient source & 0.0245 & 3.79\% & 3.90\% & 11.2\% & 6000 & 63.6 & Modal GPU, f32\\
+IV: criticality & 0.0290 & 7.98\% & 3.40\% & 13.6 pcm & 2500 & 31.8 & Modal GPU, f32\\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The progression is not monotone in every metric because the data and state spaces differ.  Diffusion is easiest: a two-variable state and elliptic smoothing make both geometry and flux well conditioned after internal monitors are added.  Transient transport has a five-variable state but dense time/angle observations; its geometry is stable across seeds, while intensity retains a roughly $10$--$14\%$ bias.  Criticality has no external forcing and an eigenfunction normalisation coupling every point; it gives the largest state error but a precise measured eigenvalue.
+
+\subsection{Forward-reference convergence}
+
+Table~\ref{tab:reference} records comparisons against the finest retained forward solution.  The diffusion field and criticality scalar flux are stable at the chosen resolution.  In the transient calculation the final scalar flux is also stable, but the first-order boundary trace converges more slowly under spatial refinement: the $91\times32$ to $121\times32$ leakage difference is $5.27\%$.  This is a reference-discretisation limitation and means that the quoted inverse outgoing error is relative to the retained $121\times32$ synthetic data, not to a continuum leakage trace known to sub-percent accuracy.  Angular refinement at fixed $121^2$ resolution changes leakage by $0.098\%$ from $24$ to $32$ directions.
+
+\begin{table}[ht]
+\centering
+\caption{Independent forward-solver refinement checks; entries are relative differences to the finest listed calculation, except $|\Delta\keff|$.}
+\label{tab:reference}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Problem & Coarse $\to$ retained & State & Leakage & $|\Delta\keff|$\\
+\midrule
+Diffusion & $81^2\to161^2$ & $3.38\times10^{-4}$ & $2.85\times10^{-3}$ & --\\
+          & $121^2\to161^2$ & $1.74\times10^{-4}$ & $9.06\times10^{-4}$ & --\\
+Transient & $61^2\!\times32\to121^2\!\times32$ & $7.93\times10^{-3}$ & $1.47\times10^{-1}$ & --\\
+          & $91^2\!\times32\to121^2\!\times32$ & $2.78\times10^{-3}$ & $5.27\times10^{-2}$ & --\\
+          & $121^2\!\times24\to121^2\!\times32$ & $1.34\times10^{-4}$ & $9.80\times10^{-4}$ & --\\
+Criticality & $25^2\!\times8\to41^2\!\times16$ & $6.88\times10^{-3}$ & $4.58\times10^{-2}$ & $2.13\times10^{-3}$\\
+            & $33^2\!\times12\to41^2\!\times16$ & $2.47\times10^{-3}$ & $1.05\times10^{-2}$ & $2.02\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Initialisation robustness and numerical precision}
+
+For each problem we ran seeds $0,1,2$.  Table~\ref{tab:robustness} gives mean $\pm$ sample standard deviation.  The realistic-model seed-0 runs use the full budgets in Table~\ref{tab:main-results}; robustness seeds use $1800$ diffusion, $5000$ transient, and $2000$ criticality iterations to limit cost.  Toy seeds 1--2 use $3000$ iterations.  Thus the table tests qualitative stability rather than estimating an asymptotic sampling distribution.
+
+\begin{table}[ht]
+\centering
+\caption{Three-seed robustness.  State, data, and scalar-parameter columns are percentages, except criticality parameter error.}
+\label{tab:robustness}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Experiment & Geometry RMS & State error (\%) & Data error (\%) & Scalar parameter\\
+\midrule
+Toy free boundary & $0.044\mathbin{\pm}0.023$ & $4.30\mathbin{\pm}2.02$ & $0.63\mathbin{\pm}0.22$ & $0.19\mathbin{\pm}0.10$\\
+Diffusion source & $0.025\mathbin{\pm}0.012$ & $2.66\mathbin{\pm}1.14$ & $1.63\mathbin{\pm}0.31$ & $2.65\mathbin{\pm}0.54$\\
+Transient transport source & $0.027\mathbin{\pm}0.003$ & $4.13\mathbin{\pm}0.29$ & $5.62\mathbin{\pm}2.13$ & $12.07\mathbin{\pm}1.73$\\
+Criticality geometry & $0.036\mathbin{\pm}0.007$ & $9.87\mathbin{\pm}1.80$ & $4.07\mathbin{\pm}0.59$ & $12.7\mathbin{\pm}1.0$ pcm\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The toy geometry has the largest seed spread; this is consistent with its visible shape excursions and shows why reporting only its best seed would be misleading.  Diffusion varies modestly.  The transient and criticality geometries are particularly consistent, although their intensity/eigenflux errors do not vanish.  No seed is silently discarded.
+
+GPU training used float32 for speed.  As a roundoff check, the saved seed-0 weights were promoted to float64 and all reported scalar-flux and outgoing observables were reevaluated on the CPU\@.  Relative float64--float32 differences were $9.16\times10^{-8}$ and $4.12\times10^{-7}$ for transient scalar flux and outgoing data, and $6.75\times10^{-8}$ and $1.29\times10^{-7}$ for criticality.  This checks evaluation precision for a fixed trained point; it does not assert that independent float32 and float64 non-convex training trajectories reach the same basin.
+
+\section{Limitations and possible next experiments}
+
+\subsection{What remains idealised}
+
+The experiments are two-dimensional, one-speed, isotropic, noise-free, and based on dense synthetic detector data.  Material coefficients and detector response are treated as exactly known.  The smooth indicator is a diffuse interface rather than a discontinuous material boundary.  The low Fourier order is a strong geometry prior, while the state networks are over-parametrised and their non-convex optimisation has no global guarantee.  Loss weights were diagnosed empirically.  A fully Bayesian treatment would place prior distributions on geometry and nuisance parameters and propagate observation and forward-model uncertainty; the present point estimates do not supply posterior uncertainty.
+
+There is also no comparison here with adjoint-state optimisation, level-set inversion, ensemble Kalman methods, or Bayesian sampling.  It would therefore be unjustified to claim computational superiority.  The neural construction is attractive because the same differentiable machinery accommodates a changing region and phase-space state, but the independent reference solvers remain faster and more predictable for their forward tasks.
+
+\subsection{Prompt gamma observations and a Bragg surface}
+
+The jump-SDE model of proton energy deposition in \citet{crossley2025bragg} provides a natural forward state from which a two- or three-dimensional Bragg surface can be defined.  A branching extension could mark energy-loss events that produce prompt gamma rays; a detector operator would then map the marked gamma population to Compton-camera measurements outside the body.  The one-dimensional Bayesian inverse study of \citet{cox2023proton} demonstrates the underlying dose-verification idea with prompt-gamma sensors.
+
+A sensible next benchmark would not manufacture a smooth dose field.  It would simulate proton tracks and gamma marks independently, define a low-dimensional Bragg-surface trial geometry, and minimise a likelihood or residual that includes the Compton detector response.  Identifiability studies should precede a high-capacity neural surface: uncertainty in tissue stopping power, branching yield, camera pose, and acceptance can otherwise mimic a shifted Bragg surface.
+
+\subsection{Population-dependent and multiphysics transport}
+
+The private \emph{SDEparticlephysics} working document supplied with this project proposes population-dependent transport in which temperature, pressure, isotope inventory, and particle populations modify cross-sections.  We cite it only as unpublished motivation \citep{sdeparticlephysics}.  Mathematically, a McKean--Vlasov or measure-valued state would make the generator depend on the current law or population statistics.  The neural residual approach could represent a closure or a cross-section map, but an unrestricted simultaneous inversion would be severely non-identifiable.  A credible first experiment should recover one scalar feedback law from several transients with controlled initial conditions, while solving the population evolution independently for synthetic truth.
+
+\section{Conclusion}
+
+One finite-dimensional construction has carried the original free-boundary toy model through diffusion, time-dependent phase-space transport, and a transport eigenproblem.  The key choices were not neural architecture novelties: they were physically admissible numerical truth, restricted inverse quantities, informative observations, independent forward solvers, explicit constraints, and honest diagnostics.  Under those conditions the state and geometry are recovered to useful proof-of-concept accuracy.  The persistent intensity bias, criticality eigenflux error, forward boundary-trace discretisation, and seed variation mark the boundary of what these experiments establish.  They also identify the next mathematical questions: observation design, stability of the restricted inverse map, uncertainty quantification, and comparison with adjoint and probabilistic alternatives.
+
+\appendix
+\section{Numerical specification and provenance}
+
+Table~\ref{tab:architecture} fixes the principal finite-dimensional trial families.  Hidden affine maps use Xavier-normal initialisation and zero biases.  All reported random seeds initialise Python, NumPy, and PyTorch; interior residual points are resampled each iteration.  Exact commands, package versions, remote execution details, expected runtimes, and the mapping from saved arrays to figures are in \path{docs/REPRODUCIBILITY.md}.
+
+\begin{table}[ht]
+\centering
+\caption{Principal neural and optimisation configurations.  Width/depth count hidden units/layers.}
+\label{tab:architecture}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Case & Input & Width/depth & State rate & Inverse rate & Residual batch & Main iterations\\
+\midrule
+Toy & $(x,y)$ & $64/3$ & $2.0\times10^{-3}$ & $2.0\times10^{-2}$ & 800 & 5000\\
+Diffusion & $(x,y)$ & $64/4$ & $1.5\times10^{-3}$ & $8.0\times10^{-3}$ & 1200 & 3000\\
+Transient & $(x,y,\omega_1,\omega_2,t)$ & $72/4$ & $1.2\times10^{-3}$ & $4.0\times10^{-3}$ & $256\times32$ & 6000\\
+Criticality & $(x,y,\omega_1,\omega_2)$ & $72/4$ & $1.2\times10^{-3}$ & $3.5\times10^{-3}$ & $320\times16$ & 2500\\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Data products}
+
+Each representative run has a JSON metrics file, a compressed NumPy archive containing complete histories and plotted predictions, and a compact PyTorch checkpoint under \path{results/}.  Reference solutions and refinement comparisons are stored separately.  Figures are regenerated from these saved arrays; no curve is digitised from a screenshot.  The generated file \path{results/robustness_summary.json} is the machine-readable source for Table~\ref{tab:robustness}, and \path{results/precision_check.json} records the float64 reevaluation.
+
+\bibliographystyle{plainnat}
+\bibliography{inverse_pinn_study}
+
+\end{document}

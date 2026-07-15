@@ -1,0 +1,17 @@
+{
+  "a0_recovered": 1.403450600814087,
+  "a0_relative_error": 0.002464714867205064,
+  "a0_true": 1.4,
+  "boundary_rms": 0.06929872229432801,
+  "case": "toy",
+  "device": "cpu",
+  "dirichlet_relative_l2": 0.006110104709522639,
+  "dtype": "torch.float64",
+  "field_relative_l2": 0.06586371846671986,
+  "hostname": "local",
+  "iterations": 3000,
+  "neumann_relative_l2": 0.008452644436009836,
+  "runtime_seconds": 170.42369071200665,
+  "seed": 2,
+  "torch_version": "2.13.0+cpu"
+}

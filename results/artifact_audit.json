@@ -1,0 +1,36 @@
+{
+  "maximum_metric_absolute_discrepancy": 7.450580596923828e-09,
+  "metric_discrepancies": {
+    "criticality": {
+      "fission_source_relative_l2": 0.0,
+      "geometry_rms": 0.0,
+      "k_eff_absolute_error": 0.0,
+      "k_eff_error_pcm": 0.0,
+      "outgoing_relative_l2": 0.0,
+      "scalar_flux_relative_l2": 0.0
+    },
+    "diffusion": {
+      "field_relative_l2": 0.0,
+      "geometry_rms": 0.0,
+      "intensity_relative_error": 0.0,
+      "leakage_relative_l2": 0.0,
+      "sensor_relative_l2": 0.0
+    },
+    "toy": {
+      "a0_relative_error": 3.382710778154774e-17,
+      "boundary_rms": 0.0,
+      "dirichlet_relative_l2": 0.0,
+      "field_relative_l2": 0.0,
+      "neumann_relative_l2": 0.0
+    },
+    "transport": {
+      "final_scalar_relative_l2": 3.725290298461914e-09,
+      "geometry_rms": 0.0,
+      "intensity_relative_error": 0.0,
+      "outgoing_relative_l2": 7.450580596923828e-09,
+      "sensor_relative_l2": 1.734723475976807e-18
+    }
+  },
+  "missing_artifacts": [],
+  "passed": true
+}

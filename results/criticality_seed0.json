@@ -1,0 +1,18 @@
+{
+  "case": "criticality",
+  "device": "cuda",
+  "dtype": "torch.float32",
+  "fission_source_relative_l2": 0.11145707285501712,
+  "geometry_rms": 0.02900918397913664,
+  "hostname": "modal",
+  "iterations": 2500,
+  "k_eff_absolute_error": 0.00014310425200059207,
+  "k_eff_error_pcm": 13.552229745358131,
+  "k_eff_recovered": 1.0560892820358276,
+  "k_eff_true": 1.055946177783827,
+  "outgoing_relative_l2": 0.03401733189821243,
+  "runtime_seconds": 31.780778721999997,
+  "scalar_flux_relative_l2": 0.07976882190632811,
+  "seed": 0,
+  "torch_version": "2.13.0+cu130"
+}

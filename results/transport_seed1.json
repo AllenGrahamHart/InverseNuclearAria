@@ -1,0 +1,17 @@
+{
+  "case": "transport_source",
+  "device": "cuda",
+  "dtype": "torch.float32",
+  "final_scalar_relative_l2": 0.04304148256778717,
+  "geometry_rms": 0.02696086320145578,
+  "hostname": "modal",
+  "intensity_recovered": 3.5615041255950928,
+  "intensity_relative_error": 0.1096239686012268,
+  "intensity_true": 4.0,
+  "iterations": 5000,
+  "outgoing_relative_l2": 0.08002308011054993,
+  "runtime_seconds": 70.246085752,
+  "seed": 1,
+  "sensor_relative_l2": 0.022348404333797308,
+  "torch_version": "2.13.0+cu130"
+}

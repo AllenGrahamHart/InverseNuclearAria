@@ -1,0 +1,11 @@
+{
+  "criticality": {
+    "outgoing_float64_vs_saved_float32_relative_l2": 1.2876119924379515e-07,
+    "scalar_float64_vs_saved_float32_relative_l2": 6.752898479643205e-08
+  },
+  "interpretation": "The trained float32 weights were promoted and their reported observables were re-evaluated in float64. This checks evaluation roundoff, not equality of independently trained non-convex optimisation trajectories.",
+  "transport": {
+    "outgoing_float64_vs_saved_float32_relative_l2": 4.1226391470601707e-07,
+    "scalar_float64_vs_saved_float32_relative_l2": 9.164159413656432e-08
+  }
+}
